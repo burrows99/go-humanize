@@ -33,6 +33,24 @@ var siPrefixTable = map[float64]string{
 
 var revSIPrefixTable = revfmap(siPrefixTable)
 
+// siMinExponent and siMaxExponent are the smallest and largest exponents
+// siPrefixTable can name. Derived from the table, rather than written down
+// separately, so they stay correct if a prefix is ever added or removed.
+var siMinExponent, siMaxExponent = siPrefixBounds(siPrefixTable)
+
+func siPrefixBounds(table map[float64]string) (min, max float64) {
+	min, max = math.Inf(1), math.Inf(-1)
+	for exponent := range table {
+		if exponent < min {
+			min = exponent
+		}
+		if exponent > max {
+			max = exponent
+		}
+	}
+	return min, max
+}
+
 // revfmap reverses the map and precomputes the power multiplier
 func revfmap(in map[float64]string) map[string]float64 {
 	rv := map[string]float64{}
@@ -69,11 +87,22 @@ func ComputeSI(input float64) (float64, string) {
 	exponent := math.Floor(logn(mag, 10))
 	exponent = math.Floor(exponent/3) * 3
 
+	// Clamp to the range siPrefixTable can actually name. Outside that
+	// range the lookup below would miss and silently drop the prefix
+	// while value stayed scaled for the untabulated exponent, off by
+	// whatever magnitude the missing prefix represented. Clamping keeps
+	// the prefix and lets value carry the remaining magnitude instead.
+	if exponent < siMinExponent {
+		exponent = siMinExponent
+	} else if exponent > siMaxExponent {
+		exponent = siMaxExponent
+	}
+
 	value := mag / math.Pow(10, exponent)
 
 	// Handle special case where value is exactly 1000.0
 	// Should return 1 M instead of 1000 k
-	if value == 1000.0 {
+	if value == 1000.0 && exponent < siMaxExponent {
 		exponent += 3
 		value = mag / math.Pow(10, exponent)
 	}

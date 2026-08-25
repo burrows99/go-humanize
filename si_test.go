@@ -127,6 +127,53 @@ func BenchmarkParseSI(b *testing.B) {
 	}
 }
 
+// ComputeSI silently dropped the prefix for magnitudes outside the
+// -30..30 exponent range the table covers: the lookup missed and
+// returned "", but value had already been scaled for the untabulated
+// exponent, so the result was off by the missing orders of magnitude.
+// https://github.com/dustin/go-humanize/issues/153
+func TestBug153(t *testing.T) {
+	tests := []struct {
+		name      string
+		in        float64
+		wantValue float64
+		wantUnit  string
+	}{
+		{"electron mass", 9.1093837015e-31, 0.91093837015, "q"},
+		{"below quecto", 1e-34, 0.0001, "q"},
+		{"above quetta", 1e34, 10000, "Q"},
+		{"max float64", math.MaxFloat64, math.MaxFloat64 / 1e30, "Q"},
+	}
+
+	for _, test := range tests {
+		gotValue, gotUnit := ComputeSI(test.in)
+		if gotUnit != test.wantUnit {
+			t.Errorf("%v: ComputeSI(%v) unit = %v, want %v", test.name, test.in, gotUnit, test.wantUnit)
+		}
+		if math.Abs(1-(gotValue/test.wantValue)) > 1e-9 {
+			t.Errorf("%v: ComputeSI(%v) value = %v, want %v", test.name, test.in, gotValue, test.wantValue)
+		}
+		// The prefix must always carry enough magnitude that multiplying
+		// back out reconstructs the input - the property the issue's
+		// fix was checked against from 1e-320 to 1e308.
+		mag := gotValue * revSIPrefixTable[gotUnit]
+		if math.Abs(1-(mag/test.in)) > 1e-9 {
+			t.Errorf("%v: value*prefix = %v, want %v (round trip broken)", test.name, mag, test.in)
+		}
+	}
+
+	if got := SI(9.1093837015e-31, "g"); got != "0.910938 qg" {
+		t.Errorf("SI(9.1093837015e-31, g) = %v, want 0.910938 qg", got)
+	} else {
+		t.Logf("SI(9.1093837015e-31, %q) = %v", "g", got)
+	}
+	if got := SI(1e34, "B"); got != "10000 QB" {
+		t.Errorf("SI(1e34, B) = %v, want 10000 QB", got)
+	} else {
+		t.Logf("SI(1e+34, %q) = %v", "B", got)
+	}
+}
+
 // There was a report that zeroes were being truncated incorrectly
 func TestBug106(t *testing.T) {
 	tests := []struct{

@@ -1,0 +1,68 @@
+{
+  "schema": "swe-verify/plan@1",
+  "id": "computesi-clamps-exponents-outside",
+  "intent": "ComputeSI clamps exponents outside the q..Q prefix table so SI() reports a correctly-scaled value with a prefix instead of silently dropping the prefix and returning a value off by the missing magnitude (issue #153)",
+  "domain": "fullstack",
+  "scope": {
+    "include": [
+      "si.go",
+      "si_test.go"
+    ]
+  },
+  "fixture": {
+    "kind": "process",
+    "language": "go",
+    "program": ".",
+    "mode": "test",
+    "args": [
+      "-test.run",
+      "TestBug153",
+      "-test.v"
+    ],
+    "awaitExit": true
+  },
+  "steps": [],
+  "assertions": [
+    {
+      "id": "bug153-electron-mass",
+      "kind": "terminal-match",
+      "afterStep": 0,
+      "expect": {
+        "contains": "0.910938 qg"
+      }
+    },
+    {
+      "id": "bug153-above-quetta",
+      "kind": "terminal-match",
+      "afterStep": 0,
+      "expect": {
+        "contains": "10000 QB"
+      }
+    },
+    {
+      "id": "bug153-test-passed",
+      "kind": "terminal-match",
+      "afterStep": 0,
+      "expect": {
+        "contains": "--- PASS: TestBug153",
+        "matches": "^PASS$"
+      }
+    }
+  ],
+  "record": {
+    "terminal": {
+      "steps": [
+        {
+          "caption": "TestBug153 - ComputeSI no longer drops the SI prefix outside q..Q",
+          "command": "go test . -run TestBug153 -v -count=1",
+          "waitMs": 30000
+        },
+        {
+          "caption": "the fix: clamp the exponent to what siPrefixTable can name",
+          "command": "git log -p -1 --format='' -- si.go",
+          "waitMs": 8000
+        }
+      ]
+    }
+  }
+}
