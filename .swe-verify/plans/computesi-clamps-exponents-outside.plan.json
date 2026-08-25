@@ -59,7 +59,7 @@
         },
         {
           "caption": "the fix: clamp the exponent to what siPrefixTable can name",
-          "command": "git show HEAD -- si.go",
+          "command": "git log -p -1 --format='' -- si.go",
           "waitMs": 8000
         }
       ]
