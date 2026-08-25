@@ -1,0 +1,13 @@
+{
+  "schema": "swe-verify/config@1",
+  "domain": "fullstack",
+  "vcs": "auto",
+  "runner": "local",
+  "artifactStore": "fs",
+  "telemetry": "off",
+  "coverage": {
+    "policy": "all-executable",
+    "defensive": "warn",
+    "waiverCapPct": 10
+  }
+}

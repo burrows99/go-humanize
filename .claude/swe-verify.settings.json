@@ -1,0 +1,17 @@
+{
+  "//": "swe-verify — advisory fast feedback. CI runs the same binary and is what blocks a merge.",
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "swe-verify gate --json || true",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
